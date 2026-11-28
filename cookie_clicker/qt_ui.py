@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
@@ -170,6 +171,8 @@ class MainWindow(QWidget):
         self.memory_window = None
         self._pointer_info: dict[QWidget, Callable[[], tuple[str, str, int]]] = {}
         self._cursor_signature: tuple[tuple[object, ...], ...] | None = None
+        self._flag_announced = False
+        self._win_announced = False
 
         self.setObjectName("root")
         self.setWindowTitle(text("app.title"))
@@ -537,6 +540,7 @@ class MainWindow(QWidget):
 
     def refresh(self) -> None:
         view = self.safe_view()
+        self._announce(view)
 
         if view.won:
             self._set_game_visible(False)
@@ -571,6 +575,19 @@ class MainWindow(QWidget):
         if self.memory_window is not None and self.memory_window.isVisible():
             self.memory_window.machine = self.machine
             self.memory_window.refresh()
+
+    def _announce(self, view: GameView) -> None:
+        if view.flag_owned and not self._flag_announced:
+            self._flag_announced = True
+            self._popup(text("popup.flag.message"))
+        if view.won and not self._win_announced:
+            self._win_announced = True
+            self._popup(text("popup.win.message"))
+
+    def _popup(self, message: str) -> None:
+        QTimer.singleShot(
+            0, lambda: QMessageBox.information(self, text("popup.title"), message)
+        )
 
     def _set_game_visible(self, visible: bool) -> None:
         for widget in (
