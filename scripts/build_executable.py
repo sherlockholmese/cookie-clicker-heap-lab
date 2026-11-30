@@ -1,15 +1,16 @@
-"""Build a native executable and archive it with its executable permissions intact."""
+"""Build a native executable and zip it (with flag.txt) with its executable permissions intact."""
 
 from pathlib import Path
 import platform
 import subprocess
 import sys
-import tarfile
 import tempfile
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "cookie-clicker-pwn"
+FLAG = "bctf{t1m3_t0_g3t_st4rted}\n"
 
 
 def main() -> None:
@@ -39,25 +40,33 @@ def main() -> None:
 
     bundle = ROOT / "dist" / (f"{NAME}.app" if is_macos else f"{NAME}.exe" if is_windows else NAME)
     executable = bundle / "Contents" / "MacOS" / NAME if is_macos else bundle
-    # Run outside the checkout so imports/resources must come from the bundle.
-    # --help imports the app (including Qt and copy resources), then exits.
     with tempfile.TemporaryDirectory() as workdir:
         subprocess.run([str(executable), "--help"], cwd=workdir, check=True, timeout=60)
 
-    # GitHub's artifact ZIP can hold the Windows executable directly.
-    if is_windows:
-        print(f"Built {bundle}", flush=True)
-        return
-
-    system = "macos" if is_macos else "linux"
+    system = "macos" if is_macos else "windows" if is_windows else "linux"
     architecture = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64"}.get(
         platform.machine().lower(), platform.machine().lower()
     )
-    archive = ROOT / "dist" / f"{NAME}-{system}-{architecture}.tar.gz"
-    with tarfile.open(archive, "w:gz") as output:
-        output.add(bundle, arcname=bundle.name)
-    print(f"Built {archive}", flush=True)
+    archive = ROOT / "dist" / f"{NAME}-{system}-{architecture}.zip"
+    archive.unlink(missing_ok=True)
 
+    with tempfile.TemporaryDirectory() as stage_dir:
+        stage = Path(stage_dir)
+        (stage / "flag.txt").write_text(FLAG, encoding="utf-8")
+        if is_macos:
+            # ditto keeps the .app's framework symlinks and permissions; Python's
+            # zipfile would follow the symlinks and break the code signature.
+            subprocess.run(["ditto", str(bundle), str(stage / bundle.name)], check=True)
+            subprocess.run(
+                ["ditto", "-c", "-k", "--norsrc", "--noextattr", "--noacl", str(stage), str(archive)],
+                check=True,
+            )
+        else:
+            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
+                # from_file records st_mode, so the Linux binary keeps its +x bit.
+                for path, arcname in ((bundle, bundle.name), (stage / "flag.txt", "flag.txt")):
+                    output.write(path, arcname)
+    print(f"Built {archive}", flush=True)
 
 if __name__ == "__main__":
     main()

@@ -47,10 +47,9 @@ jobs:
       - name: Build and check executable
         run: python scripts/build_executable.py
       - name: Upload executable
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: cookie-clicker-pwn-${{ matrix.platform }}
-          path: ${{ runner.os == 'Windows' && 'dist/*.exe' || 'dist/*.tar.gz' }}
+          archive: false
+          path: dist/*.zip
           if-no-files-found: error
           retention-days: 30
-          compression-level: 0
