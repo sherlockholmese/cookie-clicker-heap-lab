@@ -142,6 +142,7 @@ class MemoryWindow(QWidget):
         self.mode_btn.setObjectName("mode")
         self.mode_btn.setCheckable(True)
         self.mode_btn.setChecked(True)
+        self.mode_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.mode_btn.clicked.connect(self._toggle_mode)
         controls.addWidget(self.mode_btn)
         controls.addStretch()
@@ -157,16 +158,19 @@ class MemoryWindow(QWidget):
         nav.addWidget(self.jump_edit)
         jump_btn = QPushButton(text("memory.jump"))
         jump_btn.setObjectName("section")
+        jump_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         jump_btn.clicked.connect(self._jump_from_entry)
         nav.addWidget(jump_btn)
         for label, delta in ((text("memory.zoom_out"), -1), (text("memory.zoom_in"), 1)):
             zb = QPushButton(label)
             zb.setObjectName("section")
             zb.setFixedWidth(34)
+            zb.setCursor(Qt.CursorShape.PointingHandCursor)
             zb.clicked.connect(lambda _c, d=delta: self._zoom(d))
             nav.addWidget(zb)
         reset = QPushButton(text("memory.zoom_reset"))
         reset.setObjectName("section")
+        reset.setCursor(Qt.CursorShape.PointingHandCursor)
         reset.clicked.connect(lambda: self._zoom(0, reset=True))
         nav.addWidget(reset)
         nav.addStretch()
@@ -250,7 +254,7 @@ class MemoryWindow(QWidget):
         bar_w = self._sep().sizeHint().width()
         spacing = self.grid.horizontalSpacing()
         margins = self.grid.contentsMargins().left() + self.grid.contentsMargins().right()
-        byte_cell_w = metrics.horizontalAdvance("00") + 10
+        byte_cell_w = self._text_width("00") + 10
         byte_columns = 2 + 3 + BYTES_PER_ROW
         target_width = (
             addr_w
@@ -260,7 +264,7 @@ class MemoryWindow(QWidget):
             + (byte_columns - 1) * spacing
             + margins
         )
-        cell_w = metrics.horizontalAdvance("0" * 16) + 10 if self.qwords else byte_cell_w
+        cell_w = self._text_width("0" * 16) + 10 if self.qwords else byte_cell_w
         for row in range(ROW_COUNT):
             addr = QLabel()
             addr.setFont(self._mono)
@@ -332,6 +336,22 @@ class MemoryWindow(QWidget):
         for title in (self.tip_title, self.fn_title, self.heap_title):
             title.setFont(title_font)
         self._heap_list_signature = None
+
+    def _text_width(self, sample: str) -> int:
+        """Widest rendering of `sample` in the regular or bold mono font.
+
+        Hovered string bytes are drawn bold, and on some platforms bold glyphs
+        advance or overhang further than regular ones, so a cell sized for
+        regular text clips its bold text at larger zoom levels.
+        """
+        from PyQt6.QtGui import QFontMetrics
+
+        bold = QFont(self._mono)
+        bold.setBold(True)
+        width = 0
+        for metrics in (QFontMetrics(self._mono), QFontMetrics(bold)):
+            width = max(width, metrics.horizontalAdvance(sample), metrics.boundingRect(sample).right() + 1)
+        return width
 
     def _mono_metrics(self):
         from PyQt6.QtGui import QFontMetrics

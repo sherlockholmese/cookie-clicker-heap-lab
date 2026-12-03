@@ -612,9 +612,14 @@ class MainWindow(QWidget):
             self._popup(text("popup.win.message"))
 
     def _popup(self, message: str) -> None:
-        QTimer.singleShot(
-            0, lambda: QMessageBox.information(self, text("popup.title"), message)
-        )
+        QTimer.singleShot(0, lambda: self._show_popup(message))
+
+    def _show_popup(self, message: str) -> None:
+        box = QMessageBox(QMessageBox.Icon.Information, text("popup.title"), message, parent=self)
+        box.addButton(QMessageBox.StandardButton.Ok)
+        for button in box.buttons():
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+        box.exec()
 
     def _set_game_visible(self, visible: bool) -> None:
         for widget in (
