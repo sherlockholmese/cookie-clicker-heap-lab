@@ -207,7 +207,7 @@ class MemoryWindow(QWidget):
         self.fn_title.setFixedWidth(345)
         right.addWidget(self.fn_title)
         self.fn_table = QLabel("")
-        self.fn_table.setFont(QFont("Courier New", 16))
+        self.fn_table.setFont(QFont("Courier New", 14))
         self.fn_table.setTextFormat(Qt.TextFormat.RichText)
         self.fn_table.setFixedWidth(345)
         self.fn_table.setAlignment(Qt.AlignmentFlag.AlignTop)

@@ -5,7 +5,7 @@ import sys
 from typing import Callable
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
-from PyQt6.QtGui import QFont, QFontDatabase
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QPalette
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -605,10 +605,42 @@ class MainWindow(QWidget):
             widget.setVisible(visible)
 
 
+def _force_light_theme(app: QApplication) -> None:
+    """The UI is designed for light backgrounds; ignore the OS dark mode.
+
+    Without this, Windows dark mode gives Qt a palette with white text, which
+    makes every label without an explicit color invisible on our white panels.
+    """
+    hints = app.styleHints()
+    if hasattr(hints, "setColorScheme"):  # Qt >= 6.8
+        hints.setColorScheme(Qt.ColorScheme.Light)
+    palette = QPalette()
+    role = QPalette.ColorRole
+    for r, color in (
+        (role.Window, "#f0f0f0"),
+        (role.WindowText, "#000000"),
+        (role.Base, "#ffffff"),
+        (role.AlternateBase, "#f5f5f5"),
+        (role.Text, "#000000"),
+        (role.Button, "#f0f0f0"),
+        (role.ButtonText, "#000000"),
+        (role.ToolTipBase, "#ffffdc"),
+        (role.ToolTipText, "#000000"),
+        (role.PlaceholderText, "#7a7a7a"),
+        (role.BrightText, "#ffffff"),
+        (role.Highlight, "#0078d7"),
+        (role.HighlightedText, "#ffffff"),
+        (role.Link, "#0000ee"),
+    ):
+        palette.setColor(r, QColor(color))
+    app.setPalette(palette)
+
+
 class CookieApp:
     def __init__(self, machine: Machine) -> None:
         self._owns_app = QApplication.instance() is None
         self.app = QApplication.instance() or QApplication(sys.argv)
+        _force_light_theme(self.app)
         for _font in UI_FONT_FILES:
             QFontDatabase.addApplicationFont(asset_path(_font))
         default_font = self.app.font()
