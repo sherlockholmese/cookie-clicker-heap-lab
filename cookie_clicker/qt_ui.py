@@ -4,8 +4,8 @@ import html
 import sys
 from typing import Callable
 
-from PyQt6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
-from PyQt6.QtGui import QColor, QFont, QFontDatabase, QPalette
+from PyQt6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPalette, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -32,6 +32,30 @@ from .game import (
 from .memory import HEAP, MemoryFault
 from .qt_dialogs import GRAY_THEME, MONO_FAMILY, FormDialog
 from .resources import asset_path, text
+
+
+def trash_icon(color: str = "white") -> QIcon:
+    """Draw a trash can, since the bundled fonts have no emoji glyphs."""
+    icon = QIcon()
+    for scale in (1, 2, 3):
+        size = 16 * scale
+        pixmap = QPixmap(size, size)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.scale(scale, scale)
+        pen = QPen(QColor(color), 1.4)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        painter.drawLine(2, 4, 14, 4)  # lid
+        painter.drawRect(QRectF(6, 1.5, 4, 2.5))  # handle
+        painter.drawRoundedRect(QRectF(3.5, 4, 9, 10.5), 1.2, 1.2)  # can
+        for x in (6.5, 9.5):  # ribs
+            painter.drawLine(QPointF(x, 6.5), QPointF(x, 12.5))
+        painter.end()
+        icon.addPixmap(pixmap)
+    return icon
 
 UI_FONT_FAMILY = "Schibsted Grotesk"
 BUNDLED_FONT_FILES = (
@@ -232,7 +256,10 @@ class MainWindow(QWidget):
         bar_row.setSpacing(6)
         bar_row.addWidget(prompt)
         bar_row.addWidget(self.name_edit)
-        self.clear_name_btn = QPushButton(text("game.username.clear"))
+        self.clear_name_btn = QPushButton()
+        self.clear_name_btn.setIcon(trash_icon())
+        self.clear_name_btn.setIconSize(QSize(16, 16))
+        self.clear_name_btn.setToolTip(text("game.username.clear"))
         self.clear_name_btn.setFixedSize(24, 24)
         self.clear_name_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.clear_name_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -647,6 +674,12 @@ class CookieApp:
         default_font = self.app.font()
         default_font.setFamily(UI_FONT_FAMILY)
         self.app.setFont(default_font)
+        self.app.setWindowIcon(QIcon(asset_path("icon.png")))
+        if sys.platform == "win32":
+            # Group under our own taskbar entry (and icon) instead of python.exe's.
+            import ctypes
+
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("cookie-clicker-pwn")
         self.window = MainWindow(machine)
 
     def run(self) -> int:

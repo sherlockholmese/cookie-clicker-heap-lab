@@ -32,6 +32,9 @@ def main() -> None:
             "--collect-data", "cookie_clicker",
             "--onedir" if is_macos else "--onefile",
             *(["--windowed"] if is_macos or is_windows else []),
+            # PyInstaller converts the PNG to .ico/.icns (needs Pillow). Linux
+            # executables have no embedded icon; the window icon is set at runtime.
+            *(["--icon", str(ROOT / "cookie_clicker" / "assets" / "icon.png")] if is_macos or is_windows else []),
             str(ROOT / "scripts" / "executable_entry.py"),
         ],
         cwd=ROOT,

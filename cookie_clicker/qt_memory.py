@@ -44,6 +44,11 @@ from .qt_dialogs import GRAY_THEME, MONO_FAMILY, FormDialog
 from .resources import text
 
 ROW_COUNT = 25
+DEFAULT_FONT_SIZE = 13
+PANEL_CHARS = 24  # fits "Address 0x000000000000" plus slack
+TOOLTIP_LINES = 9
+TOOLTIP_PAD_X = 48  # QLabel#tooltip horizontal padding (24px each side)
+TOOLTIP_PAD_Y = 30
 BYTES_PER_ROW = 16
 
 COLOR_POINTER = "#d00000"
@@ -83,7 +88,7 @@ class MemoryWindow(QWidget):
         self.struct_outline: tuple[int, int] | None = None
         self.bold_range: tuple[int, int] | None = None
         self._heap_list_signature: tuple | None = None
-        self.font_size = 13
+        self.font_size = DEFAULT_FONT_SIZE
 
         self.cell_values: dict[int, int] = {}
         self.preview: dict[int, int] = {}
@@ -188,38 +193,29 @@ class MemoryWindow(QWidget):
         right = QVBoxLayout()
         right.setSpacing(8)
         outer.addLayout(right, 0)
-        tip_title = QLabel(text("memory.tooltip"))
-        tip_title.setObjectName("title")
-        tip_title.setFixedWidth(345)
-        right.addWidget(tip_title)
+        self.tip_title = QLabel(text("memory.tooltip"))
+        self.tip_title.setObjectName("title")
+        right.addWidget(self.tip_title)
         self.tooltip = QLabel("")
         self.tooltip.setObjectName("tooltip")
         self.tooltip.setTextFormat(Qt.TextFormat.RichText)
-        self.tooltip.setFont(QFont(MONO_FAMILY, 18))
         self.tooltip.setWordWrap(True)
-        self.tooltip.setFixedWidth(345)
-        self.tooltip.setFixedHeight(315)
         self.tooltip.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         right.addWidget(self.tooltip)
 
         self.fn_title = QLabel(text("memory.section.functions"))
         self.fn_title.setObjectName("title")
-        self.fn_title.setFixedWidth(345)
         right.addWidget(self.fn_title)
         self.fn_table = QLabel("")
-        self.fn_table.setFont(QFont(MONO_FAMILY, 14))
         self.fn_table.setTextFormat(Qt.TextFormat.RichText)
-        self.fn_table.setFixedWidth(345)
         self.fn_table.setAlignment(Qt.AlignmentFlag.AlignTop)
         right.addWidget(self.fn_table)
 
         self.heap_title = QLabel(text("memory.heap_objects"))
         self.heap_title.setObjectName("title")
-        self.heap_title.setFixedWidth(345)
         right.addWidget(self.heap_title)
         self.heap_scroll = QScrollArea()
         self.heap_scroll.setWidgetResizable(True)
-        self.heap_scroll.setFixedWidth(345)
         self.heap_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         self.heap_list_inner = QWidget()
         self.heap_list_layout = QVBoxLayout(self.heap_list_inner)
@@ -317,8 +313,25 @@ class MemoryWindow(QWidget):
         )
         self.struct_box.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.struct_box.hide()
+        self._apply_panel_scale()
         self.layout().activate()
         self.setFixedSize(self.sizeHint())
+
+    def _apply_panel_scale(self) -> None:
+        # Size the side panel from the same font as the byte grid so they zoom together.
+        metrics = self._mono_metrics()
+        width = metrics.horizontalAdvance("0" * PANEL_CHARS) + TOOLTIP_PAD_X
+        for widget in (self.tip_title, self.tooltip, self.fn_title, self.fn_table,
+                       self.heap_title, self.heap_scroll):
+            widget.setFixedWidth(width)
+        self.tooltip.setFixedHeight(metrics.lineSpacing() * TOOLTIP_LINES + TOOLTIP_PAD_Y)
+        for widget in (self.tooltip, self.fn_table):
+            widget.setFont(self._mono)
+        title_font = QFont(self.font())
+        title_font.setPointSizeF(self.font().pointSizeF() * self.font_size / DEFAULT_FONT_SIZE)
+        for title in (self.tip_title, self.fn_title, self.heap_title):
+            title.setFont(title_font)
+        self._heap_list_signature = None
 
     def _mono_metrics(self):
         from PyQt6.QtGui import QFontMetrics
@@ -386,7 +399,7 @@ class MemoryWindow(QWidget):
 
     def _zoom(self, direction: int, *, reset: bool = False) -> None:
         if reset:
-            self.font_size = 13
+            self.font_size = DEFAULT_FONT_SIZE
         else:
             self.font_size = max(7, min(28, self.font_size + direction))
         self._mono = QFont(MONO_FAMILY, self.font_size)
@@ -695,7 +708,7 @@ class MemoryWindow(QWidget):
                 f"<span style='color:{COLOR_PLAIN}'>{name}</span><br>"
                 f"<span style='color:{COLOR_STRUCT_PTR}'><u>0x{base:012X}</u></span>"
             )
-            entry.setFont(QFont(MONO_FAMILY, 16))
+            entry.setFont(self._mono)
             entry.setTextFormat(Qt.TextFormat.RichText)
             entry.setCursor(Qt.CursorShape.PointingHandCursor)
             entry.mousePressEvent = lambda _e, a=base: self.jump_to(a)  # type: ignore[assignment]
