@@ -30,20 +30,20 @@ from .game import (
     SegmentationFault,
 )
 from .memory import HEAP, MemoryFault
-from .qt_dialogs import GRAY_THEME, FormDialog
+from .qt_dialogs import GRAY_THEME, MONO_FAMILY, FormDialog
 from .resources import asset_path, text
 
 UI_FONT_FAMILY = "Schibsted Grotesk"
-UI_FONT_FILES = (
+BUNDLED_FONT_FILES = (
     "static/SchibstedGrotesk-Regular.ttf",
     "static/SchibstedGrotesk-Bold.ttf",
     "static/SchibstedGrotesk-Italic.ttf",
     "static/SchibstedGrotesk-BoldItalic.ttf",
+    "JetBrainsMono-Regular.ttf",
+    "JetBrainsMono-Bold.ttf",
 )
 
 TICK_INTERVAL_MS = 50
-
-MONO_FAMILY = "Courier New"
 
 STYLE = """
 QWidget#root { background: white; }
@@ -148,7 +148,7 @@ class PointerTip(QLabel):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setTextFormat(Qt.TextFormat.RichText)
-        self.setFont(QFont("Courier New", 13))
+        self.setFont(QFont(MONO_FAMILY, 13))
         self.setStyleSheet("background: #595959; padding: 10px 30px;")
         self.hide()
 
@@ -328,7 +328,7 @@ class MainWindow(QWidget):
 
         self.win_label = QLabel(text("game.win.title"))
         self.win_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.win_label.setFont(QFont("Courier New", 22, QFont.Weight.Bold))
+        self.win_label.setFont(QFont(MONO_FAMILY, 22, QFont.Weight.Bold))
         self.win_label.hide()
         col.addWidget(self.win_label)
         return col
@@ -641,8 +641,9 @@ class CookieApp:
         self._owns_app = QApplication.instance() is None
         self.app = QApplication.instance() or QApplication(sys.argv)
         _force_light_theme(self.app)
-        for _font in UI_FONT_FILES:
-            QFontDatabase.addApplicationFont(asset_path(_font))
+        for _font in BUNDLED_FONT_FILES:
+            if QFontDatabase.addApplicationFont(asset_path(_font)) == -1:
+                raise RuntimeError(f"failed to load bundled font {_font}")
         default_font = self.app.font()
         default_font.setFamily(UI_FONT_FAMILY)
         self.app.setFont(default_font)

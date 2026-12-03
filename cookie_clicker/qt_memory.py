@@ -40,7 +40,7 @@ from .game import (
     Machine,
 )
 from .memory import CODE, GLOBALS, HEAP, MASK64, MemoryFault
-from .qt_dialogs import GRAY_THEME, FormDialog
+from .qt_dialogs import GRAY_THEME, MONO_FAMILY, FormDialog
 from .resources import text
 
 ROW_COUNT = 25
@@ -98,7 +98,7 @@ class MemoryWindow(QWidget):
         self.setObjectName("memroot")
         self.setWindowTitle(text("memory.title"))
         self.setStyleSheet(WINDOW_STYLE)
-        self._mono = QFont("Courier New", self.font_size)
+        self._mono = QFont(MONO_FAMILY, self.font_size)
 
         self.addr_cells: list[QLabel] = []
         self.value_cells: list[list[QLabel]] = []
@@ -195,7 +195,7 @@ class MemoryWindow(QWidget):
         self.tooltip = QLabel("")
         self.tooltip.setObjectName("tooltip")
         self.tooltip.setTextFormat(Qt.TextFormat.RichText)
-        self.tooltip.setFont(QFont("Courier New", 18))
+        self.tooltip.setFont(QFont(MONO_FAMILY, 18))
         self.tooltip.setWordWrap(True)
         self.tooltip.setFixedWidth(345)
         self.tooltip.setFixedHeight(315)
@@ -207,7 +207,7 @@ class MemoryWindow(QWidget):
         self.fn_title.setFixedWidth(345)
         right.addWidget(self.fn_title)
         self.fn_table = QLabel("")
-        self.fn_table.setFont(QFont("Courier New", 14))
+        self.fn_table.setFont(QFont(MONO_FAMILY, 14))
         self.fn_table.setTextFormat(Qt.TextFormat.RichText)
         self.fn_table.setFixedWidth(345)
         self.fn_table.setAlignment(Qt.AlignmentFlag.AlignTop)
@@ -389,14 +389,14 @@ class MemoryWindow(QWidget):
             self.font_size = 13
         else:
             self.font_size = max(7, min(28, self.font_size + direction))
-        self._mono = QFont("Courier New", self.font_size)
+        self._mono = QFont(MONO_FAMILY, self.font_size)
         self._build_grid()
         self.refresh()
 
     def _toggle_mode(self) -> None:
         self.qwords = self.mode_btn.isChecked()
         self.mode_btn.setText(text("memory.bytes") if self.qwords else text("memory.qwords"))
-        self._mono = QFont("Courier New", self.font_size)
+        self._mono = QFont(MONO_FAMILY, self.font_size)
         self._build_grid()
         self.refresh()
 
@@ -695,7 +695,7 @@ class MemoryWindow(QWidget):
                 f"<span style='color:{COLOR_PLAIN}'>{name}</span><br>"
                 f"<span style='color:{COLOR_STRUCT_PTR}'><u>0x{base:012X}</u></span>"
             )
-            entry.setFont(QFont("Courier New", 16))
+            entry.setFont(QFont(MONO_FAMILY, 16))
             entry.setTextFormat(Qt.TextFormat.RichText)
             entry.setCursor(Qt.CursorShape.PointingHandCursor)
             entry.mousePressEvent = lambda _e, a=base: self.jump_to(a)  # type: ignore[assignment]

@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import (
 
 from .resources import text
 
-MONO_FAMILY = "Courier New"
+MONO_FAMILY = "JetBrains Mono"
 
 BLUE_THEME = {
     "panel": "#c9daf8",
